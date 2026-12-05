@@ -1,0 +1,32 @@
+{
+  "name": "unanswered",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Find the questions your service desk keeps answering by hand, turn the answers into knowledge-base articles, and prove the fix worked.",
+  "license": "MIT",
+  "type": "commonjs",
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "lint:manifest": "forge lint"
+  },
+  "dependencies": {
+    "@forge/api": "^8.6.0",
+    "@forge/bridge": "^7.5.0",
+    "@forge/events": "^3.0.12",
+    "@forge/kvs": "^2.1.4",
+    "@forge/llm": "^1.1.1",
+    "@forge/react": "^12.6.1",
+    "@forge/resolver": "^2.0.2",
+    "@forge/sql": "^4.0.12",
+    "react": "^18.3.1"
+  },
+  "devDependencies": {
+    "@forge/cli": "^16.1.0",
+    "@forge/manifest": "^13.10.0",
+    "@types/node": "^22.20.8",
+    "@types/react": "^18.3.32",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}

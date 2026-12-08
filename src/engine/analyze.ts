@@ -27,10 +27,18 @@ export interface AnalysisResult {
 /** The whole analysis, from requests and pages to ranked gaps. Pure and deterministic. */
 export function analyzeDesk(input: AnalysisInput): AnalysisResult {
   const clusterOptions = { ...DEFAULT_CLUSTER_OPTIONS, ...input.clusterOptions };
-  const gapOptions = { ...DEFAULT_GAP_OPTIONS, ...input.gapOptions };
   const { model, topics: drafts } = clusterRequests(input.requests, clusterOptions);
   const topics = assignTopicIds(input.projectKey, drafts, input.previous ?? [], input.rules);
+  return assessTopics(topics, model, input);
+}
 
+/**
+ * Assesses already-clustered topics. The scan calls this a second time once it
+ * has fetched pages outside the knowledge base for the topics that need them.
+ */
+export function assessTopics(topics: Topic[], model: IdfModel, input: AnalysisInput): AnalysisResult {
+  const clusterOptions = { ...DEFAULT_CLUSTER_OPTIONS, ...input.clusterOptions };
+  const gapOptions = { ...DEFAULT_GAP_OPTIONS, ...input.gapOptions };
   const kbVectors = vectorizeArticles(model, input.kbArticles);
   const otherVectors = vectorizeArticles(model, input.otherPages);
   const byKey = new Map(input.requests.map((r) => [r.key, r]));

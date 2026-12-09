@@ -1,4 +1,5 @@
 import { sql } from '@forge/sql';
+import { ArticleDraft } from '../engine/draft';
 import { GapType } from '../engine/types';
 import { ensureSchema } from './schema';
 
@@ -24,6 +25,10 @@ export interface DraftInfo {
   /** "llm" when Forge LLMs wrote it, "extractive" when it was assembled from replies. */
   method: 'llm' | 'extractive';
   citedRequests: string[];
+  /** The drafted content with each line's sources, for review in the app. */
+  article: ArticleDraft;
+  /** Why the extractive method was used, when it was. */
+  fallbackReason: string | null;
 }
 
 export interface PublishedInfo {

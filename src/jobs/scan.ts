@@ -5,7 +5,7 @@ import { priority } from '../engine/gaps';
 import { vectorToObject } from '../engine/tfidf';
 import { ArticleDoc, ArticleMatch, RequestDoc } from '../engine/types';
 import { SAMPLE_LABEL } from '../sample/data';
-import { saveModel } from '../store/kv';
+import { getSampleRegistry, saveModel } from '../store/kv';
 import {
   addActivity,
   getDesk,
@@ -122,12 +122,17 @@ export async function runScan(projectKey: string, onProgress: (msg: string) => P
   if (!serviceDesk) throw new Error(`${projectKey} is not a Jira Service Management project the app can read.`);
 
   await onProgress('Reading resolved requests');
-  const requests = await fetchResolvedRequests({
+  let requests = await fetchResolvedRequests({
     projectKey,
     lookbackDays: desk.settings.lookbackDays,
     maxRequests: desk.settings.maxRequests,
     excludeLabel: desk.settings.ignoreSample ? SAMPLE_LABEL : undefined,
   });
+  if (desk.settings.ignoreSample) {
+    // Labels can fail to apply on some request types; the registry is the reliable list.
+    const sampleKeys = new Set((await getSampleRegistry(projectKey))?.issueKeys ?? []);
+    requests = requests.filter((r) => !sampleKeys.has(r.key));
+  }
 
   await onProgress(`Reading the ${desk.kbSpaceName ?? desk.kbSpaceKey} knowledge base`);
   const kbArticles = await fetchSpacePages({ id: desk.kbSpaceId, key: desk.kbSpaceKey, name: desk.kbSpaceName ?? '' }, true);

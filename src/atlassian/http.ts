@@ -18,6 +18,7 @@ interface RequestOptions {
   body?: unknown;
   /** Status codes that are not errors for this call (for example 404 on a lookup). */
   allow?: number[];
+  headers?: Record<string, string>;
 }
 
 async function send(
@@ -29,7 +30,11 @@ async function send(
   const client = actor === 'app' ? api.asApp() : api.asUser();
   const init = {
     method: opts.method ?? 'GET',
-    headers: { Accept: 'application/json', ...(opts.body !== undefined ? { 'Content-Type': 'application/json' } : {}) },
+    headers: {
+      Accept: 'application/json',
+      ...(opts.body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+      ...(opts.headers ?? {}),
+    },
     body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
   };
   let attempt = 0;

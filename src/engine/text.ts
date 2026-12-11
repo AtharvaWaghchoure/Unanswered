@@ -71,7 +71,7 @@ export function stripPleasantries(text: string): string {
 /** Extracts Confluence page ids from knowledge-base and wiki links. */
 export function extractPageIds(text: string): string[] {
   const ids = new Set<string>();
-  const patterns = [/\/kb\/view\/(\d+)/, /\/pages\/(\d+)/, /[?&]pageId=(\d+)/];
+  const patterns = [/\/kb\/view\/(\d+)/, /\/article\/(\d+)/, /\/pages\/(\d+)/, /[?&]pageId=(\d+)/];
   for (const url of text.match(URL_PATTERN) ?? []) {
     for (const re of patterns) {
       const m = url.match(re);

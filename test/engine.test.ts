@@ -31,8 +31,9 @@ describe('text', () => {
     const text =
       'See https://x.atlassian.net/wiki/spaces/KB/pages/12345/Reset and ' +
       'https://x.atlassian.net/servicedesk/customer/kb/view/67890 or ' +
-      'https://x.atlassian.net/wiki/pages/viewpage.action?pageId=555';
-    expect(extractPageIds(text).sort()).toEqual(['12345', '555', '67890']);
+      'https://x.atlassian.net/wiki/pages/viewpage.action?pageId=555 and ' +
+      'https://x.atlassian.net/servicedesk/customer/portal/2/article/777';
+    expect(extractPageIds(text).sort()).toEqual(['12345', '555', '67890', '777']);
   });
 });
 

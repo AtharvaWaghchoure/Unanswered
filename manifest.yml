@@ -1,0 +1,222 @@
+modules:
+  jiraServiceManagement:queuePage:
+    - key: unanswered-queue-page
+      title: Unanswered
+      icon: resource:icons;unanswered.svg
+      resource: queue-page
+      render: native
+      resolver:
+        function: main-resolver
+
+  jira:issuePanel:
+    - key: unanswered-issue-panel
+      title: Asked before?
+      icon: resource:icons;unanswered.svg
+      resource: issue-panel
+      render: native
+      resolver:
+        function: panel-resolver
+
+  rovo:agent:
+    - key: unanswered-agent
+      name: Unanswered
+      icon: resource:icons;unanswered.svg
+      description: Finds the questions your service desk keeps answering by hand, and tells you which knowledge-base articles to write, surface or fix next.
+      prompt: |
+        You are Unanswered, an assistant for people who run a Jira Service Management
+        desk and its knowledge base.
+
+        Unanswered has grouped the desk's resolved requests into repeat questions and
+        classified each one as missing (no page answers it), hidden (an internal page
+        answers it but customers cannot search it), failing (an article exists but
+        requests keep arriving after it was published) or covered.
+
+        Use your actions to answer. Never invent counts, titles or links: everything
+        you state must come from action output. When an action returns a message
+        instead of data (for example, asking which desk), relay it and ask the user.
+
+        When asked what to work on, recommend at most three gaps in the order the
+        action returns them, each with the number of requests and customers and one
+        concrete next step. When asked about a specific request, use
+        find-answer-for-request and offer the article to send, or how a teammate
+        answered before.
+
+        You cannot write or publish anything. Drafting and publishing happen in the
+        Unanswered page in the service project and in Confluence, by a person.
+        Be brief and specific.
+      conversationStarters:
+        - Which knowledge-base articles should we write next?
+        - Is our knowledge base getting better?
+        - Has this request been answered before?
+      actions:
+        - list-knowledge-gaps
+        - get-gap-evidence
+        - get-knowledge-coverage
+        - find-answer-for-request
+      skills:
+        - knowledge-gap-triage
+
+  action:
+    - key: list-knowledge-gaps
+      name: List knowledge gaps
+      function: list-gaps-fn
+      actionVerb: GET
+      description: >
+        Lists the repeat questions in a service desk that the knowledge base does not
+        answer well, most worth fixing first, with request and customer counts and the
+        reason for each. Use it to decide which articles to write, surface or fix.
+      inputs:
+        projectKey:
+          title: Project key
+          type: string
+          required: false
+          description: Key of the Jira Service Management project, for example SUP. Leave empty to use the current project.
+        gapType:
+          title: Gap type
+          type: string
+          required: false
+          description: One of missing, hidden, failing or all. Defaults to all.
+        limit:
+          title: Limit
+          type: integer
+          required: false
+          description: Maximum number of gaps to return, up to 25. Defaults to 10.
+
+    - key: get-gap-evidence
+      name: Get gap evidence
+      function: gap-evidence-fn
+      actionVerb: GET
+      description: >
+        Returns the evidence behind one knowledge gap - example requests, how agents
+        answered them, the matching article or internal page - given its topic id from
+        list-knowledge-gaps.
+      inputs:
+        projectKey:
+          title: Project key
+          type: string
+          required: false
+          description: Key of the Jira Service Management project. Leave empty to use the current project.
+        topicId:
+          title: Topic id
+          type: string
+          required: true
+          description: The topicId value returned by list-knowledge-gaps.
+
+    - key: get-knowledge-coverage
+      name: Get knowledge coverage
+      function: coverage-fn
+      actionVerb: GET
+      description: >
+        Reports how much of a desk's repeat demand is covered by working knowledge-base
+        articles, and whether articles published through Unanswered stopped the requests.
+      inputs:
+        projectKey:
+          title: Project key
+          type: string
+          required: false
+          description: Key of the Jira Service Management project. Leave empty to use the current project.
+
+    - key: find-answer-for-request
+      name: Find answer for request
+      function: find-answer-fn
+      actionVerb: GET
+      description: >
+        For one service request, finds earlier requests that asked the same thing, the
+        knowledge-base article to send if there is one, and how a teammate answered before.
+      inputs:
+        issueKey:
+          title: Request key
+          type: string
+          required: false
+          description: The request key, for example SUP-123. Leave empty to use the request being viewed.
+
+  rovo:mcp:
+    - key: unanswered-mcp
+      name: Unanswered
+      tools:
+        - list-knowledge-gaps
+        - get-gap-evidence
+        - get-knowledge-coverage
+        - find-answer-for-request
+
+  rovo:skill:
+    - key: knowledge-gap-triage
+      source:
+        dir: skills/knowledge-gap-triage
+      dependencies:
+        tools:
+          - list-knowledge-gaps
+          - get-gap-evidence
+          - get-knowledge-coverage
+
+  consumer:
+    - key: job-consumer
+      queue: unanswered-jobs
+      function: job-consumer-fn
+
+  scheduledTrigger:
+    - key: daily-rescan
+      function: rescan-fn
+      interval: day
+
+  llm:
+    - key: unanswered-llm
+      model:
+        - claude
+
+  sql:
+    - key: main
+      engine: mysql
+
+  function:
+    - key: main-resolver
+      handler: index.mainResolver
+    - key: panel-resolver
+      handler: index.panelResolver
+    - key: job-consumer-fn
+      handler: index.jobConsumer
+      timeoutSeconds: 900
+    - key: rescan-fn
+      handler: index.scheduledRescan
+    - key: list-gaps-fn
+      handler: index.listKnowledgeGaps
+    - key: gap-evidence-fn
+      handler: index.getGapEvidence
+    - key: coverage-fn
+      handler: index.getKnowledgeCoverage
+    - key: find-answer-fn
+      handler: index.findAnswerForRequest
+
+resources:
+  - key: queue-page
+    path: src/frontend/queuePage.tsx
+  - key: issue-panel
+    path: src/frontend/issuePanel.tsx
+  - key: icons
+    path: static/icons
+
+permissions:
+  scopes:
+    - read:jira-work
+    - write:jira-work
+    - read:jira-user
+    - read:servicedesk-request
+    - write:servicedesk-request
+    - manage:servicedesk-customer
+    - read:page:confluence
+    - write:page:confluence
+    - delete:page:confluence
+    - read:space:confluence
+    - search:confluence
+    - read:confluence-content.summary
+    - storage:app
+
+app:
+  id: ari:cloud:ecosystem::app/00000000-0000-0000-0000-000000000000
+  runtime:
+    name: nodejs22.x
+  compatibility:
+    jira:
+      required: true
+    confluence:
+      required: false

@@ -29,11 +29,29 @@ export async function requireAdmin(projectKey: unknown): Promise<string> {
   return key;
 }
 
+export interface InvocationContext {
+  accountId?: string;
+  extension?: { project?: { key?: string }; issue?: { key?: string } };
+}
+
+/**
+ * Prefers the project and issue Forge puts in the invocation context, which the
+ * browser cannot alter, over values sent in the payload.
+ */
+function withTrustedContext<P>(payload: P, context: InvocationContext): P {
+  const p = { ...(payload ?? {}) } as Record<string, unknown>;
+  const projectKey = context?.extension?.project?.key;
+  const issueKey = context?.extension?.issue?.key;
+  if (projectKey) p.projectKey = projectKey;
+  if (issueKey) p.issueKey = issueKey;
+  return p as P;
+}
+
 /** Wraps a resolver so failures reach the UI as a message instead of a crash. */
 export function safe<P, R>(fn: (payload: P, accountId: string) => Promise<R>) {
-  return async ({ payload, context }: { payload: P; context: { accountId?: string } }) => {
+  return async ({ payload, context }: { payload: P; context: InvocationContext }) => {
     try {
-      return { ok: true as const, data: await fn(payload ?? ({} as P), context?.accountId ?? 'unknown') };
+      return { ok: true as const, data: await fn(withTrustedContext(payload, context), context?.accountId ?? 'unknown') };
     } catch (err) {
       // Forge turns this error into the "Allow access" consent prompt; it must propagate.
       if (err instanceof NeedsAuthenticationError) throw err;

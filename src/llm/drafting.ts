@@ -53,7 +53,7 @@ export async function draftArticle(evidence: DraftEvidence, useLlm: boolean): Pr
     model = await pickModel();
     const response = await chat({
       model,
-      max_completion_tokens: 1500,
+      max_completion_tokens: 1200,
       messages: [
         { role: 'system', content: SYSTEM_PROMPT },
         { role: 'user', content: userPrompt(evidence) },

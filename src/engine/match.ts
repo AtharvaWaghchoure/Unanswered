@@ -11,8 +11,13 @@ export interface TopicMatch {
   score: number;
 }
 
-/** Minimum similarity for a new request to be shown as "asked before". */
-export const NEW_REQUEST_THRESHOLD = 0.28;
+/**
+ * Minimum similarity for a new request to be shown as "asked before". A short
+ * new request shares only a few words with a topic, so the bar is low, and a
+ * match also needs two shared words unless it is strong on its own.
+ */
+export const NEW_REQUEST_THRESHOLD = 0.15;
+const STRONG_MATCH = 0.3;
 
 /**
  * Ranks topics for a request that has not been answered yet, comparing its
@@ -28,9 +33,14 @@ export function matchRequest(
   const idf = IdfModel.fromJSON(model);
   const v = idf.vectorize(terms(requestText(summary, description)));
   if (v.size === 0) return [];
+  const words = [...v.keys()].filter((t) => !t.includes(' '));
   return topics
-    .map((t) => ({ topicId: t.id, score: Number(cosine(v, vectorFromObject(t.questionCentroid)).toFixed(4)) }))
-    .filter((m) => m.score >= threshold)
+    .map((t) => {
+      const c = vectorFromObject(t.questionCentroid);
+      return { topicId: t.id, score: Number(cosine(v, c).toFixed(4)), shared: words.filter((w) => c.has(w)).length };
+    })
+    .filter((m) => m.score >= threshold && (m.shared >= 2 || m.score >= STRONG_MATCH))
+    .map(({ topicId, score }) => ({ topicId, score }))
     .sort((a, b) => b.score - a.score || a.topicId.localeCompare(b.topicId));
 }
 

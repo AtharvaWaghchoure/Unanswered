@@ -1,7 +1,22 @@
 import { route } from '@forge/api';
 import { storageToText } from '../engine/text';
 import { ArticleDoc } from '../engine/types';
-import { Actor, confluence } from './http';
+import { Actor, confluence, jira } from './http';
+
+let cachedWikiBase: string | null = null;
+
+/**
+ * The site's Confluence base URL. Page links must be absolute, both so people
+ * can open them and so that links agents paste into replies are recognised.
+ */
+async function wikiBase(fromResponse?: string): Promise<string> {
+  if (fromResponse && /^https:\/\//.test(fromResponse)) return fromResponse;
+  if (!cachedWikiBase) {
+    const { data } = await jira('app', route`/rest/api/3/serverInfo`);
+    cachedWikiBase = `${String(data?.baseUrl ?? '').replace(/\/$/, '')}/wiki`;
+  }
+  return cachedWikiBase;
+}
 
 export interface Space {
   id: string;
@@ -36,9 +51,9 @@ export async function getSpaceByKey(key: string): Promise<Space | null> {
   return s ? { id: String(s.id), key: s.key, name: s.name } : null;
 }
 
-function pageUrl(base: string | undefined, webui: string | undefined, spaceKey: string, id: string): string {
-  if (base && webui) return `${base}${webui}`;
-  return `${base ?? ''}/spaces/${spaceKey}/pages/${id}`;
+function pageUrl(base: string, webui: string | undefined, spaceKey: string, id: string): string {
+  if (webui) return `${base}${webui}`;
+  return spaceKey ? `${base}/spaces/${spaceKey}/pages/${id}` : `${base}/pages/viewpage.action?pageId=${id}`;
 }
 
 /** Every current page in a space, with plain-text bodies. */
@@ -50,7 +65,7 @@ export async function fetchSpacePages(space: Space, inKnowledgeBase: boolean, ma
       ? route`/wiki/api/v2/spaces/${space.id}/pages?status=current&body-format=storage&limit=100&cursor=${cursor}`
       : route`/wiki/api/v2/spaces/${space.id}/pages?status=current&body-format=storage&limit=100`;
     const { data } = await confluence('app', path);
-    const base: string | undefined = data._links?.base;
+    const base = await wikiBase(data._links?.base);
     for (const p of data.results ?? []) {
       out.push({
         id: String(p.id),
@@ -88,7 +103,7 @@ export async function getPage(id: string, actor: Actor = 'app', withBody = false
     status: data.status ?? 'current',
     spaceId: String(data.spaceId ?? ''),
     createdAt: data.createdAt ?? null,
-    url: pageUrl(data._links?.base, data._links?.webui, '', String(data.id)),
+    url: pageUrl(await wikiBase(data._links?.base), data._links?.webui, '', String(data.id)),
     text: withBody ? storageToText(data.body?.storage?.value ?? '') : '',
   };
 }
@@ -168,7 +183,7 @@ export async function createPage(opts: {
       body: { representation: 'storage', value: opts.storageBody },
     },
   });
-  const base: string = data._links?.base ?? '';
+  const base = await wikiBase(data._links?.base);
   const id = String(data.id);
   return {
     id,

@@ -136,7 +136,7 @@ export async function getKnowledgeCoverage(payload: Payload) {
         question: t.label,
         article: t.published!.title,
         publishedOn: fmtDate(t.published!.publishedAt),
-        weeklyRequestsBefore: t.published!.weeklyRateBefore,
+        requestsInEightWeeksBefore: t.published!.requestsBefore ?? Math.round((t.published!.weeklyRateBefore ?? 0) * 8),
         requestsSincePublished: t.requestsAfterArticle,
         verdict: t.gapType === 'covered' ? 'working' : t.gapType === 'failing' ? 'requests still arriving' : 'too early to tell',
       })),

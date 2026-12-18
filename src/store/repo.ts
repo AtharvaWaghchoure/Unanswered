@@ -36,8 +36,10 @@ export interface PublishedInfo {
   title: string;
   url: string;
   publishedAt: number;
-  /** Requests per week on this topic in the 8 weeks before publication. */
-  weeklyRateBefore: number;
+  /** Requests on this topic in the 8 weeks before publication. */
+  requestsBefore: number;
+  /** Older records stored a weekly rate instead. */
+  weeklyRateBefore?: number;
 }
 
 export interface TopicRow {

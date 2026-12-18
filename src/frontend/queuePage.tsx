@@ -81,7 +81,7 @@ interface TopicView {
     article: Article;
     fallbackReason: string | null;
   } | null;
-  published: { pageId: string; title: string; url: string; publishedAt: number; weeklyRateBefore: number } | null;
+  published: { pageId: string; title: string; url: string; publishedAt: number; requestsBefore?: number; weeklyRateBefore?: number } | null;
 }
 
 interface JobState {
@@ -486,6 +486,8 @@ function TopicDetail({ state, topicId, site, onBack, reload }: { state: State; t
   }
   if (!detail) return <Spinner label="Loading topic" />;
   const t: TopicView = detail.topic;
+  // A published topic keeps its old verdict until the next scan compares it with the article.
+  const awaitingScan = !!t.published && (t.gapType === 'missing' || t.gapType === 'hidden');
   const budgetLeft = Math.max(0, state.llm.monthlyTokenCap - state.llm.usage.inputTokens - state.llm.usage.outputTokens);
   const aiOff = state.llm.monthlyTokenCap <= 0 || budgetLeft <= 0;
   const mergeOptions = (detail.mergeCandidates as Array<{ id: string; label: string; requestCount: number }>).map((c) => ({
@@ -503,12 +505,14 @@ function TopicDetail({ state, topicId, site, onBack, reload }: { state: State; t
 
       <Stack space="space.100">
         <Inline space="space.100" alignBlock="center" shouldWrap>
-          <GapLozenge type={t.gapType} />
+          {awaitingScan ? null : <GapLozenge type={t.gapType} />}
           {t.status === 'dismissed' ? <Lozenge>Dismissed</Lozenge> : null}
           {t.published ? <Lozenge appearance="success">Published through Unanswered</Lozenge> : null}
         </Inline>
         <Heading size="medium">{t.label}</Heading>
-        <Text color="color.text.subtle">{GAP_EXPLAINER[t.gapType]}</Text>
+        <Text color="color.text.subtle">
+          {awaitingScan ? 'An article now answers this. Unanswered is checking whether requests on it stop.' : GAP_EXPLAINER[t.gapType]}
+        </Text>
       </Stack>
 
       <Inline space="space.200" shouldWrap>
@@ -517,7 +521,10 @@ function TopicDetail({ state, topicId, site, onBack, reload }: { state: State; t
         <Stat label="Median time to resolve" value={hours(t.medianResolveHours)} hint={t.totalResolveHours ? `${hours(t.totalResolveHours)} open in total` : undefined} />
       </Inline>
 
-      <SectionMessage appearance={t.gapType === 'covered' ? 'success' : t.gapType === 'failing' ? 'warning' : 'information'} title="Why Unanswered flagged this">
+      <SectionMessage
+        appearance={t.gapType === 'covered' ? 'success' : t.gapType === 'failing' ? 'warning' : 'information'}
+        title={awaitingScan ? 'Before the article' : 'Why Unanswered flagged this'}
+      >
         <Stack space="space.100">
           <Text>{t.reason}</Text>
           {t.kbMatch ? (
@@ -552,8 +559,9 @@ function TopicDetail({ state, topicId, site, onBack, reload }: { state: State; t
                 was published on {day(t.published.publishedAt)}.
               </Text>
               <Text>
-                Before it: about {t.published.weeklyRateBefore} requests a week on this question. Since then: {plural(t.requestsAfterArticle, 'request')}.{' '}
-                {t.gapType === 'covered' ? 'It is working.' : t.gapType === 'failing' ? 'Requests are still arriving; the article may need work.' : ''}
+                Before it: {plural(t.published.requestsBefore ?? Math.round((t.published.weeklyRateBefore ?? 0) * 8), 'request')} on this question in the 8 weeks before
+                publication. {awaitingScan ? 'A scan is checking it against the new article now.' : `Since then: ${plural(t.requestsAfterArticle, 'request')}.`}{' '}
+                {awaitingScan ? '' : t.gapType === 'covered' ? 'It is working.' : t.gapType === 'failing' ? 'Requests are still arriving; the article may need work.' : ''}
               </Text>
             </Stack>
           ) : t.draft ? (
@@ -793,7 +801,15 @@ function GapTable({ topics, onOpen }: { topics: TopicView[]; onOpen: (id: string
               </Stack>
             ),
           },
-          { key: 'type', content: <GapLozenge type={t.gapType} /> },
+          {
+            key: 'type',
+            content:
+              t.published && (t.gapType === 'missing' || t.gapType === 'hidden') ? (
+                <Lozenge appearance="inprogress">Checking</Lozenge>
+              ) : (
+                <GapLozenge type={t.gapType} />
+              ),
+          },
           { key: 'requests', content: String(t.requestCount) },
           { key: 'customers', content: String(t.customerCount) },
           { key: 'last', content: relative(t.lastSeen) },

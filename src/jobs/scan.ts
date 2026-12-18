@@ -82,10 +82,10 @@ async function gatherOtherPages(base: AnalysisResult, requests: RequestDoc[], kb
   return fetchPagesById(ids, kbSpaceId);
 }
 
-function weeklyRateBefore(members: MemberRow[], publishedAt: number): number {
+/** Requests on a topic in the 8 weeks before an article was published. */
+export function requestsBefore(members: Array<{ created: number }>, publishedAt: number): number {
   const windowMs = 8 * 7 * 86_400_000;
-  const count = members.filter((m) => m.created < publishedAt && m.created >= publishedAt - windowMs).length;
-  return Number((count / 8).toFixed(2));
+  return members.filter((m) => m.created < publishedAt && m.created >= publishedAt - windowMs).length;
 }
 
 /** Marks drafts that someone has since published in Confluence. */
@@ -104,7 +104,7 @@ async function detectPublications(projectKey: string, membersByTopic: Map<string
         title: page.title,
         url: page.url || t.draft.url,
         publishedAt,
-        weeklyRateBefore: weeklyRateBefore(membersByTopic.get(t.id) ?? [], publishedAt),
+        requestsBefore: requestsBefore(membersByTopic.get(t.id) ?? [], publishedAt),
       },
       now,
     );

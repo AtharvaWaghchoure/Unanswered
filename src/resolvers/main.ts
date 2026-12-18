@@ -4,6 +4,7 @@ import { createPage, deletePage, getPage, getSpaceByKey, listSpaces } from '../a
 import { fetchRequestsByKey, serviceDeskForProject, userCanAdminister } from '../atlassian/jira';
 import { ArticleDraft, buildEvidence, citedKeys, renderStorage } from '../engine/draft';
 import { enqueueScan } from '../jobs/queue';
+import { requestsBefore } from '../jobs/scan';
 import { draftArticle } from '../llm/drafting';
 import { sampleRemoveStep, sampleStart, sampleStatus, sampleStep, sampleRemoveStart } from '../sample/loader';
 import { getJob, getLlmSettings, getLlmUsage, saveLlmSettings } from '../store/kv';
@@ -288,11 +289,17 @@ resolver.define(
     const now = Date.now();
     const publishedAt = page.createdAt ? Date.parse(page.createdAt) : now;
     const members = await topicMembers(key, topic.id);
-    const windowStart = publishedAt - 8 * 7 * 86_400_000;
-    const before = members.filter((m) => m.created < publishedAt && m.created >= windowStart).length;
-    const published = { pageId: page.id, title: page.title, url: page.url || topic.draft.url, publishedAt, weeklyRateBefore: Number((before / 8).toFixed(2)) };
+    const published = {
+      pageId: page.id,
+      title: page.title,
+      url: page.url || topic.draft.url,
+      publishedAt,
+      requestsBefore: requestsBefore(members, publishedAt),
+    };
     await setPublished(key, topic.id, published, now);
     await addActivity(key, 'published', { topicId: topic.id, actor: accountId, detail: { title: page.title, url: published.url } });
+    // Rescan so the question is checked against its new article straight away.
+    await enqueueScan(key, accountId);
     return { published: true, page: published };
   }),
 );

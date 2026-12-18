@@ -7,12 +7,21 @@ export const JOB_QUEUE = 'unanswered-jobs';
 
 const queue = new Queue({ key: JOB_QUEUE });
 
-/** Queues a scan unless one is already queued or running for the project. */
-export async function enqueueScan(projectKey: string, requestedBy: string): Promise<{ queued: boolean; reason?: string }> {
+/**
+ * Queues a scan unless one is already queued or running for the project.
+ * `delaySeconds` gives Jira search time to index requests that were just resolved.
+ */
+export async function enqueueScan(projectKey: string, requestedBy: string, delaySeconds = 0): Promise<{ queued: boolean; reason?: string }> {
   const current = await getJob(projectKey);
   if (isJobActive(current)) return { queued: false, reason: 'A scan is already running for this desk.' };
-  await setJob(projectKey, { kind: 'scan', status: 'queued', queuedAt: Date.now(), requestedBy, message: 'Waiting to start' });
-  await queue.push([{ body: { kind: 'scan', projectKey, requestedBy } }]);
+  await setJob(projectKey, {
+    kind: 'scan',
+    status: 'queued',
+    queuedAt: Date.now(),
+    requestedBy,
+    message: delaySeconds > 0 ? 'Waiting for Jira to index the new requests' : 'Waiting to start',
+  });
+  await queue.push([{ body: { kind: 'scan', projectKey, requestedBy }, ...(delaySeconds > 0 ? { delayInSeconds: delaySeconds } : {}) }]);
   return { queued: true };
 }
 

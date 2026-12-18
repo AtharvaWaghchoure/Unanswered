@@ -267,7 +267,7 @@ export async function sampleStep(projectKey: string, accountId: string) {
   if (done) {
     await kvs.delete(planKey(projectKey));
     await addActivity(projectKey, 'sample-loaded', { actor: accountId, detail: { requests: registry.issueKeys.length, pages: registry.pageIds.length } });
-    await enqueueScan(projectKey, accountId);
+    await enqueueScan(projectKey, accountId, 30);
   }
   return { done, progress: plan.cursor, total: plan.steps.length };
 }
@@ -321,7 +321,7 @@ export async function sampleRemoveStep(projectKey: string, accountId: string) {
     await deleteSampleRegistry(projectKey);
     await kvs.delete(planKey(projectKey));
     await addActivity(projectKey, 'sample-removed', { actor: accountId, detail: { items: plan.removeItems.length } });
-    await enqueueScan(projectKey, accountId);
+    await enqueueScan(projectKey, accountId, 30);
   }
   return { done, progress: plan.removeCursor, total: plan.removeItems.length, remainingCustomers };
 }

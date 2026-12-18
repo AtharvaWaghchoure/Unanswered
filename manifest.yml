@@ -21,7 +21,8 @@ modules:
     - key: unanswered-agent
       name: Unanswered
       icon: resource:icons;unanswered.svg
-      description: Finds the questions your service desk keeps answering by hand, and tells you which knowledge-base articles to write, surface or fix next.
+      description: Finds the questions your service desk keeps answering by hand, and
+        tells you which knowledge-base articles to write, surface or fix next.
       prompt: |
         You are Unanswered, an assistant for people who run a Jira Service Management
         desk and its knowledge base.
@@ -62,15 +63,17 @@ modules:
       function: list-gaps-fn
       actionVerb: GET
       description: >
-        Lists the repeat questions in a service desk that the knowledge base does not
-        answer well, most worth fixing first, with request and customer counts and the
-        reason for each. Use it to decide which articles to write, surface or fix.
+        Lists the repeat questions in a service desk that the knowledge base
+        does not answer well, most worth fixing first, with request and customer
+        counts and the reason for each. Use it to decide which articles to
+        write, surface or fix.
       inputs:
         projectKey:
           title: Project key
           type: string
           required: false
-          description: Key of the Jira Service Management project, for example SUP. Leave empty to use the current project.
+          description: Key of the Jira Service Management project, for example SUP. Leave
+            empty to use the current project.
         gapType:
           title: Gap type
           type: string
@@ -87,15 +90,16 @@ modules:
       function: gap-evidence-fn
       actionVerb: GET
       description: >
-        Returns the evidence behind one knowledge gap - example requests, how agents
-        answered them, the matching article or internal page - given its topic id from
-        list-knowledge-gaps.
+        Returns the evidence behind one knowledge gap - example requests, how
+        agents answered them, the matching article or internal page - given its
+        topic id from list-knowledge-gaps.
       inputs:
         projectKey:
           title: Project key
           type: string
           required: false
-          description: Key of the Jira Service Management project. Leave empty to use the current project.
+          description: Key of the Jira Service Management project. Leave empty to use the
+            current project.
         topicId:
           title: Topic id
           type: string
@@ -107,28 +111,32 @@ modules:
       function: coverage-fn
       actionVerb: GET
       description: >
-        Reports how much of a desk's repeat demand is covered by working knowledge-base
-        articles, and whether articles published through Unanswered stopped the requests.
+        Reports how much of a desk's repeat demand is covered by working
+        knowledge-base articles, and whether articles published through
+        Unanswered stopped the requests.
       inputs:
         projectKey:
           title: Project key
           type: string
           required: false
-          description: Key of the Jira Service Management project. Leave empty to use the current project.
+          description: Key of the Jira Service Management project. Leave empty to use the
+            current project.
 
     - key: find-answer-for-request
       name: Find answer for request
       function: find-answer-fn
       actionVerb: GET
       description: >
-        For one service request, finds earlier requests that asked the same thing, the
-        knowledge-base article to send if there is one, and how a teammate answered before.
+        For one service request, finds earlier requests that asked the same
+        thing, the knowledge-base article to send if there is one, and how a
+        teammate answered before.
       inputs:
         issueKey:
           title: Request key
           type: string
           required: false
-          description: The request key, for example SUP-123. Leave empty to use the request being viewed.
+          description: The request key, for example SUP-123. Leave empty to use the
+            request being viewed.
 
   rovo:mcp:
     - key: unanswered-mcp
@@ -212,7 +220,14 @@ permissions:
     - storage:app
 
 app:
-  id: ari:cloud:ecosystem::app/00000000-0000-0000-0000-000000000000
+  id: ari:cloud:ecosystem::app/244be4cd-28e9-40b5-9a9e-bbe339a57bb4
+  rovo:
+    tag: unanswer
+    description: Finds repeat service-desk questions your knowledge base does not answer, with evidence.
+    keywords:
+      - knowledge base
+      - service desk
+      - support
   runtime:
     name: nodejs22.x
   compatibility:

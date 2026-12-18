@@ -20,6 +20,12 @@ export interface GapOptions {
   linkShareThreshold: number;
   /** A covering article is failing when at least this many requests arrived after it existed. */
   failingAfterArticle: number;
+  /**
+   * An article mostly answers one question. When it matches another topic far
+   * more strongly, it covers this one only if its score here is at least this
+   * share of that best score (or agents linked it while answering).
+   */
+  exclusivityRatio: number;
 }
 
 export const DEFAULT_GAP_OPTIONS: GapOptions = {
@@ -27,7 +33,19 @@ export const DEFAULT_GAP_OPTIONS: GapOptions = {
   hiddenMatchThreshold: 0.22,
   linkShareThreshold: 0.25,
   failingAfterArticle: 3,
+  exclusivityRatio: 0.6,
 };
+
+/** Each article's highest similarity to any topic. */
+export function bestScorePerArticle(topics: Topic[], vectors: Map<string, Vector>): Map<string, number> {
+  const out = new Map<string, number>();
+  for (const [id, v] of vectors) {
+    let best = 0;
+    for (const t of topics) best = Math.max(best, cosine(t.centroid, v));
+    out.set(id, best);
+  }
+  return out;
+}
 
 export function vectorizeArticles(model: IdfModel, articles: ArticleDoc[]): Map<string, Vector> {
   const out = new Map<string, Vector>();
@@ -46,6 +64,9 @@ export function bestArticle(
   articleVectors: Map<string, Vector>,
   threshold: number,
   linkShareThreshold: number,
+  /** Each article's best score across all topics; omit to skip the exclusivity check. */
+  articleBest?: Map<string, number>,
+  exclusivityRatio = 0.6,
 ): ArticleMatch | null {
   const linkCounts = new Map<string, number>();
   for (const r of members) {
@@ -59,7 +80,10 @@ export function bestArticle(
     const score = v ? cosine(topic.centroid, v) : 0;
     const linked = linkCounts.get(a.id) ?? 0;
     const linkShare = members.length ? linked / members.length : 0;
-    const qualifies = score >= threshold || (linked >= 2 && linkShare >= linkShareThreshold);
+    const linkedEnough = linked >= 2 && linkShare >= linkShareThreshold;
+    const elsewhere = articleBest?.get(a.id) ?? 0;
+    const mainlyAnswersAnother = elsewhere > score && score < elsewhere * exclusivityRatio;
+    const qualifies = linkedEnough || (score >= threshold && !mainlyAnswersAnother);
     if (!qualifies) continue;
     // Explicit links outrank wording: an agent choosing a page is stronger evidence.
     const rank = score + linkShare;
@@ -90,12 +114,13 @@ export function assessTopic(
   otherPages: ArticleDoc[],
   otherVectors: Map<string, Vector>,
   opts: GapOptions = DEFAULT_GAP_OPTIONS,
+  articleBest?: Map<string, number>,
 ): GapAssessment {
   const members = topic.requestKeys.map((k) => requestsByKey.get(k)).filter((r): r is RequestDoc => !!r);
-  const kbMatch = bestArticle(topic, members, kbArticles, kbVectors, opts.kbMatchThreshold, opts.linkShareThreshold);
+  const kbMatch = bestArticle(topic, members, kbArticles, kbVectors, opts.kbMatchThreshold, opts.linkShareThreshold, articleBest, opts.exclusivityRatio);
   const hiddenMatch = kbMatch
     ? null
-    : bestArticle(topic, members, otherPages, otherVectors, opts.hiddenMatchThreshold, opts.linkShareThreshold);
+    : bestArticle(topic, members, otherPages, otherVectors, opts.hiddenMatchThreshold, opts.linkShareThreshold, articleBest, opts.exclusivityRatio);
 
   const created = members.map((r) => r.created).sort();
   const resolveHours = members

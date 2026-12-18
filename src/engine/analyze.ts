@@ -1,5 +1,5 @@
 import { clusterRequests, ClusterOptions, DEFAULT_CLUSTER_OPTIONS } from './cluster';
-import { assessTopic, DEFAULT_GAP_OPTIONS, GapOptions, priority, summarize, vectorizeArticles } from './gaps';
+import { assessTopic, bestScorePerArticle, DEFAULT_GAP_OPTIONS, GapOptions, priority, summarize, vectorizeArticles } from './gaps';
 import { assignTopicIds, PreviousTopic, ReviewerRules } from './identity';
 import { IdfModel } from './tfidf';
 import { ArticleDoc, DeskSummary, GapAssessment, RequestDoc, Topic } from './types';
@@ -42,11 +42,13 @@ export function assessTopics(topics: Topic[], model: IdfModel, input: AnalysisIn
   const kbVectors = vectorizeArticles(model, input.kbArticles);
   const otherVectors = vectorizeArticles(model, input.otherPages);
   const byKey = new Map(input.requests.map((r) => [r.key, r]));
+  const reportable = topics.filter((t) => t.requestKeys.length >= clusterOptions.minTopicSize);
+  const articleBest = bestScorePerArticle(reportable, new Map([...kbVectors, ...otherVectors]));
 
   const assessments = new Map<string, GapAssessment>();
   for (const t of topics) {
     if (t.requestKeys.length < clusterOptions.minTopicSize) continue;
-    assessments.set(t.id, assessTopic(t, byKey, input.kbArticles, kbVectors, input.otherPages, otherVectors, gapOptions));
+    assessments.set(t.id, assessTopic(t, byKey, input.kbArticles, kbVectors, input.otherPages, otherVectors, gapOptions, articleBest));
   }
   const kept = topics.filter((t) => assessments.has(t.id));
   const ranking = kept

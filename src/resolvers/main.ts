@@ -102,9 +102,14 @@ resolver.define(
   safe(async ({ projectKey }: { projectKey: string }) => {
     const key = await requireAdmin(projectKey);
     const [spaces, desk, llm, serviceDesk] = await Promise.all([listSpaces('user'), getDesk(key), getLlmSettings(), serviceDeskForProject(key)]);
+    // Prefer a space named like this desk, then one that looks like a help centre.
+    const deskWords = (serviceDesk?.projectName ?? '')
+      .toLowerCase()
+      .split(/\W+/)
+      .filter((w) => w.length > 3 && !['support', 'service', 'desk', 'help'].includes(w));
     const guess =
-      spaces.find((s) => /knowledge|help ?cent|kb\b|support/i.test(s.name) || s.key === 'KB') ??
-      spaces.find((s) => s.name.toLowerCase().includes(key.toLowerCase()));
+      spaces.find((s) => s.key === key || deskWords.some((w) => s.name.toLowerCase().includes(w))) ??
+      spaces.find((s) => /knowledge|help ?cent(er|re)|\bkb\b/i.test(s.name) || s.key === 'KB');
     return {
       isServiceDesk: !!serviceDesk,
       spaces: spaces.map((s) => ({ key: s.key, name: s.name })),

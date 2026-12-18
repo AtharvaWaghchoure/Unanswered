@@ -849,7 +849,7 @@ function Overview({ state, onOpen }: { state: State; onOpen: (id: string) => voi
         <Stat label="Knowledge coverage" value={pct(s.coverage)} hint="of repeat requests have a working article" />
         <Stat label="Repeat requests" value={`${s.repeatRequests} of ${s.resolvedRequests}`} hint="resolved requests asked a question someone asked before" />
         <Stat label="Questions to fix" value={String(toFix.length)} hint={`${toFix.reduce((n, t) => n + t.requestCount, 0)} requests behind them`} />
-        <Stat label="Open time on these questions" value={hours(hoursOnGaps)} hint="from raised to resolved, summed" />
+        <Stat label="Open time on these questions" value={toFix.length ? hours(hoursOnGaps) : "—"} hint="from raised to resolved, summed" />
       </Inline>
       {byType.length > 1 ? (
         <Box xcss={xcss({ maxWidth: '520px' })}>

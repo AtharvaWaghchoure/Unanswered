@@ -139,6 +139,20 @@ describe('gap assessment on the sample desk', () => {
     expect(result.summary.resolvedRequests).toBe(desk.requests.length);
   });
 
+  it('does not let an article that answers another question cover a nearby one', () => {
+    // At a looser cutoff, "Add a new employee to payroll" scores about 0.2 against
+    // the bank-details question because both mention cutoffs and bank accounts.
+    const loose = analyzeDesk({
+      projectKey: 'SUP',
+      requests: desk.requests,
+      kbArticles: desk.kb,
+      otherPages: desk.other,
+      gapOptions: { kbMatchThreshold: 0.12 },
+    });
+    const bankTopic = loose.topics.find((t) => desk.slugOf.get(t.requestKeys[0]) === 'bank-details')!;
+    expect(loose.assessments.get(bankTopic.id)!.gapType).toBe('missing');
+  });
+
   it('ranks covered topics last', () => {
     const last = result.ranking[result.ranking.length - 1];
     expect(result.assessments.get(last)!.gapType).toBe('covered');

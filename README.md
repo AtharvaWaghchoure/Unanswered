@@ -72,7 +72,7 @@ Forge LLM calls are billed to the app developer; set a payment method on the dev
 
 You need a site with Jira Service Management, Confluence and Rovo, and to be a site admin. A Forge demo site (`forge site provision`) has all three.
 
-1. Install the app on both **Jira** and **Confluence** from the installation link.
+1. Open the installation link, choose your site, and under "Select any additional Atlassian apps" tick **Confluence** before selecting **Install**. The app needs Confluence to read the knowledge base and create drafts.
 2. Open any Jira Service Management project and select **Unanswered** in the queues sidebar.
 3. Choose the knowledge-base space for the desk (on a fresh site, any Confluence space works) and select **Save and scan**.
 4. On an empty site, select **Load sample desk**. It creates 39 real requests for a fictional payroll product, raised by four customers (existing desk customers, or new portal customers with `example.com` addresses), answered and resolved, plus two knowledge-base articles and one internal page. It takes about two minutes and starts a scan when it finishes.

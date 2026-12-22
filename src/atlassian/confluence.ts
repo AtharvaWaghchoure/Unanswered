@@ -193,6 +193,15 @@ export async function createPage(opts: {
   };
 }
 
-export async function deletePage(id: string, actor: Actor = 'user'): Promise<void> {
+/**
+ * Deletes a page. Confluence only deletes an unpublished draft when asked with `draft=true`;
+ * without it a draft answers 404. With `draft: true` a page that was published in the meantime
+ * is left alone (Confluence refuses with 400 or 404), so a discard never removes a live article.
+ */
+export async function deletePage(id: string, actor: Actor = 'user', opts: { draft?: boolean } = {}): Promise<void> {
+  if (opts.draft) {
+    await confluence(actor, route`/wiki/api/v2/pages/${id}?draft=true`, { method: 'DELETE', allow: [400, 404] });
+    return;
+  }
   await confluence(actor, route`/wiki/api/v2/pages/${id}`, { method: 'DELETE', allow: [404] });
 }

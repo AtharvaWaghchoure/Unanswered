@@ -269,7 +269,7 @@ resolver.define(
     const key = await requireBrowse(projectKey);
     const topic = await getTopic(key, String(topicId));
     if (!topic?.draft) return { discarded: false };
-    if (!topic.published) await deletePage(topic.draft.pageId, 'user');
+    if (!topic.published) await deletePage(topic.draft.pageId, 'user', { draft: true });
     await setDraft(key, topic.id, null, Date.now());
     await addActivity(key, 'draft-discarded', { topicId: topic.id, actor: accountId, detail: { title: topic.draft.title } });
     return { discarded: true };

@@ -847,6 +847,13 @@ function Overview({ state, onOpen }: { state: State; onOpen: (id: string) => voi
   const toFix = state.topics.filter((t) => t.status !== 'dismissed' && t.gapType !== 'covered');
   const working = state.topics.filter((t) => t.status !== 'dismissed' && t.gapType === 'covered');
   const dismissed = state.topics.filter((t) => t.status === 'dismissed');
+  // Fixed colours per category; without them the chart colours slices by size rank, so they swap after a rescan.
+  const GAP_CHART_COLORS = [
+    { key: GAP_LABEL.covered, value: '#357DE8' },
+    { key: GAP_LABEL.hidden, value: '#82B536' },
+    { key: GAP_LABEL.failing, value: '#BF63F3' },
+    { key: GAP_LABEL.missing, value: '#E06C00' },
+  ];
   const byType = ['missing', 'hidden', 'failing', 'covered']
     .map((type) => ({
       type: GAP_LABEL[type],
@@ -874,6 +881,7 @@ function Overview({ state, onOpen }: { state: State; onOpen: (id: string) => voi
             colorAccessor="type"
             valueAccessor="requests"
             labelAccessor="type"
+            colorPalette={GAP_CHART_COLORS}
             title="Repeat requests by knowledge status"
             height={260}
           />
